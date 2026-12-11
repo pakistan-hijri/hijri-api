@@ -1,12 +1,12 @@
 {
   "coverage_start": "2025-06-27",
-  "generated_at": "2026-11-21T09:22:41.389Z",
+  "generated_at": "2026-12-11T06:22:43.661Z",
   "baseline": "islamic-umalqura (Intl)",
   "hijri_years": [
     1447,
     1448,
     1449
   ],
-  "confirmed_days": 532,
-  "confirmed_through": "2026-12-10"
+  "confirmed_days": 561,
+  "confirmed_through": "2027-01-08"
 }

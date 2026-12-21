@@ -33,7 +33,9 @@ export class HijriCalendar {
     const days = new Map<GregorianDate, HijriDayEntry>();
     let coverageStart: GregorianDate | null = null;
     for (const file of files) {
-      if (coverageStart === null && file.coverage_start !== null) coverageStart = file.coverage_start;
+      if (file.coverage_start !== null && (coverageStart === null || file.coverage_start < coverageStart)) {
+        coverageStart = file.coverage_start;
+      }
       for (const [date, entry] of Object.entries(file.days)) days.set(date, entry);
     }
     return new HijriCalendar(days, coverageStart);

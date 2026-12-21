@@ -45,4 +45,25 @@ describe("hijriDate", () => {
   it("requires a Maghrib instant for afterMaghrib", () => {
     expect(() => hijriDate(new Date("2026-02-18T19:00:00+05:00"), { calendar, afterMaghrib: true })).toThrow();
   });
+
+  it("picks the earliest coverageStart when merging files in non-chronological order", () => {
+    const file2026 = {
+      schema_version: "1.0.0",
+      country: "PK",
+      timezone: "Asia/Karachi",
+      generated_at: "2026-01-01T00:00:00Z",
+      coverage_start: "2026-01-01",
+      days: {},
+    };
+    const file2025 = {
+      schema_version: "1.0.0",
+      country: "PK",
+      timezone: "Asia/Karachi",
+      generated_at: "2025-01-01T00:00:00Z",
+      coverage_start: "2025-01-01",
+      days: {},
+    };
+    const cal = HijriCalendar.fromFiles([file2026 as never, file2025 as never]);
+    expect(cal.coverageStart).toBe("2025-01-01");
+  });
 });

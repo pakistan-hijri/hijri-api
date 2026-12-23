@@ -75,11 +75,14 @@ jobs:
         if: ${{ hashFiles('scanner-out/pull-request.md') != '' }}
         run: npx tsx src/cli.ts generate --calendar
 
+      # The org policy blocks GITHUB_TOKEN from creating pull requests, so a PAT
+      # stored as PR_TOKEN is preferred; enabling the org setting makes the
+      # fallback work too.
       - name: Open a pull request for human approval
         if: ${{ hashFiles('scanner-out/pull-request.md') != '' }}
         uses: peter-evans/create-pull-request@v6
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.PR_TOKEN || secrets.GITHUB_TOKEN }}
           branch: scanner/hijri-month-start
           title: "Scanner: confirm the next Hijri month start"
           body-path: scanner-out/pull-request.md

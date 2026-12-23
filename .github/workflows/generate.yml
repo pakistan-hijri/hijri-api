@@ -56,11 +56,14 @@ jobs:
 
       # `main` is protected, so the generator cannot push to it directly. Propose
       # the regenerated data as a pull request instead, like the scanner does.
+      # The org policy blocks GITHUB_TOKEN from creating pull requests, so a PAT
+      # stored as PR_TOKEN is preferred; enabling the org setting makes the
+      # fallback work too.
       - name: Open a pull request with the regenerated data
         if: steps.diff.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@v6
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.PR_TOKEN || secrets.GITHUB_TOKEN }}
           branch: chore/regenerate-data
           title: "Regenerate Hijri calendar and prayer data"
           body: |

@@ -10,7 +10,7 @@ import type { Article } from "./sources.js";
 import type { MonthCandidate } from "./candidates.js";
 
 /** Moon-sighting vocabulary; general news mentioning a "committee" is not an announcement. */
-const MOON = /(moon|hilal|crescent|چاند|ہلال)/i;
+const MOON = /(moon|hilal|crescent|چاند|ہلال|رویت|روئیت)/i;
 /** Committee context, so we ignore unrelated "moon"/"Eid" articles. */
 const COMMITTEE = /(ruet|hilal|رویت|ہلال|روئیت)/i;
 const START_PHRASE =

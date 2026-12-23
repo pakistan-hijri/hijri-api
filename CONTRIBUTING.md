@@ -33,6 +33,18 @@ The scanner polls on the 29th evening and proposes a start only when two indepen
 agree. It rejects any announced date that is not 29 or 30 days after the previous confirmed start,
 and opens a PR with the proposal and regenerated data for human review. It never writes to `main`.
 
+The `pakistan-hijri` org blocks `GITHUB_TOKEN` from creating pull requests. Either enable *Allow
+GitHub Actions to create and approve pull requests* in the org and repo Actions settings, or add a
+`PR_TOKEN` secret (a PAT with contents and pull-requests write); both workflows prefer it.
+
+GitHub `schedule` is unreliable and can drop the 29th-evening runs. An external dispatcher should
+POST to the workflow every ~15 minutes through 13:00-20:00 UTC with `dry_run=false`:
+
+```bash
+gh api -X POST repos/pakistan-hijri/hijri-api/actions/workflows/scanner.yml/dispatches \
+  -f ref=main -F inputs[dry_run]=false
+```
+
 Debug a run locally:
 
 ```bash

@@ -34,6 +34,25 @@ describe("extractAnnouncedStart", () => {
   it("ignores a committee meeting that does not announce a start", () => {
     expect(extractAnnouncedStart(article("Ruet-e-Hilal committee will meet on Monday"), candidates, reference)).toBeUndefined();
   });
+
+  it("ignores general news that mentions a committee and a start", () => {
+    const noise = article(
+      "Winding up PASSCO: Govt to dispose of 1m MT of wheat stock",
+      "The committee approved the plan and the sale starts now.",
+    );
+    expect(extractAnnouncedStart(noise, candidates, new Date("2025-03-30T10:00:00+05:00"))).toBeUndefined();
+    expect(isRelevantAnnouncement(noise, monthNameVariants(7))).toBe(false);
+  });
+
+  it("does not treat relative words like now or today as an announced date", () => {
+    const reference = new Date("2025-03-30T10:00:00+05:00");
+    expect(
+      extractAnnouncedStart(article("Ruet-e-Hilal Committee says Ramadan will begin today"), candidates, reference),
+    ).toBeUndefined();
+    expect(
+      extractAnnouncedStart(article("Ruet-e-Hilal Committee: moon sighted, the month starts now"), candidates, reference),
+    ).toBeUndefined();
+  });
 });
 
 // The 1 Jumada al-Awwal 1448 announcement (2026-10-13), which the scanner

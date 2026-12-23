@@ -69,8 +69,9 @@ export type ScannerOutcome =
       errors: SourceError[];
       sightings: Sighting[];
       nearMisses: NearMiss[];
+      sourcesQueried: SourceConfig[];
     }
-  | { status: "proposed"; proposal: Proposal };
+  | { status: "proposed"; proposal: Proposal; sourcesQueried: SourceConfig[] };
 
 export interface Agreement {
   article: Article;
@@ -158,6 +159,7 @@ export async function runScanner(options: ScannerOptions): Promise<ScannerOutcom
           agreements: agreeing,
           detectedAt: now.toISOString(),
         }),
+        sourcesQueried: sources,
       };
     }
   }
@@ -187,5 +189,6 @@ export async function runScanner(options: ScannerOptions): Promise<ScannerOutcom
     errors,
     sightings,
     nearMisses,
+    sourcesQueried: sources,
   };
 }

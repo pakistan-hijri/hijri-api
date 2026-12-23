@@ -9,8 +9,10 @@ import { pad2 } from "../dates.js";
 import type { Article } from "./sources.js";
 import type { MonthCandidate } from "./candidates.js";
 
+/** Moon-sighting vocabulary; general news mentioning a "committee" is not an announcement. */
+const MOON = /(moon|hilal|crescent|چاند|ہلال)/i;
 /** Committee context, so we ignore unrelated "moon"/"Eid" articles. */
-const COMMITTEE = /(ruet|hilal|رویت|ہلال|روئیت|committee|کمیٹی)/i;
+const COMMITTEE = /(ruet|hilal|رویت|ہلال|روئیت)/i;
 const START_PHRASE =
   /(will\s+(?:begin|start|commence)|begins?|starts?|commences?|first\s+day|1st\s+of|fall\s+on|announc|اعلان|شروع|پہلی\s+تاریخ|پہلا\s+روز|عید|eid)/i;
 const NOT_SIGHTED = /(not\s+sighted|no\s+sighting|not\s+been\s+sighted|نظر\s*نہیں|دیکھا\s*نہیں)/i;
@@ -26,6 +28,9 @@ function matchByChrono(text: string, reference: Date, candidates: MonthCandidate
   const ref = DateTime.fromJSDate(reference, { zone: "utc" }).setZone("Asia/Karachi");
   const parsed = chrono.casual.parse(text, reference);
   for (const result of parsed) {
+    // chrono resolves "now"/"today" to the reference date, which is always a
+    // candidate while the scanner polls; require an explicit day instead.
+    if (!/\d/.test(result.text) || !result.start.isCertain("day")) continue;
     const month = result.start.get("month");
     const day = result.start.get("day");
     if (month === null || day === null) continue;
@@ -39,9 +44,15 @@ function matchByChrono(text: string, reference: Date, candidates: MonthCandidate
   return undefined;
 }
 
-function matchByWeekday(text: string, candidates: MonthCandidate[]): Extraction | undefined {
+function matchByWeekday(
+  text: string,
+  candidates: MonthCandidate[],
+  monthVariants: readonly string[],
+): Extraction | undefined {
   for (const sentence of text.split(/[.!?\n۔]+/)) {
     if (!START_PHRASE.test(sentence)) continue;
+    const namesMonth = monthVariants.some((variant) => variant.length > 0 && sentence.includes(variant));
+    if (!MOON.test(sentence) && !namesMonth) continue;
     for (const candidate of candidates) {
       const names = [candidate.weekday, candidate.weekdayUr].filter((name) => name.length > 0);
       if (names.some((name) => sentence.includes(name))) {
@@ -71,26 +82,30 @@ function matchBySighting(text: string, candidates: MonthCandidate[], namesMonth:
   return undefined;
 }
 
+function articleText(article: Article): string {
+  return [article.title, article.summary].filter((part): part is string => typeof part === "string").join(". ");
+}
+
+function hasAnnouncementContext(text: string, namesMonth: boolean): boolean {
+  return MOON.test(text) && (COMMITTEE.test(text) || namesMonth);
+}
+
+/**
+ * True when an article is *about* an announcement (moon sighting plus committee
+ * or watched-month context and a start phrase) even if no candidate date could
+ * be extracted. Used to report near misses so a silent run can be diagnosed.
+ */
+export function isRelevantAnnouncement(article: Article, monthVariants: readonly string[] = []): boolean {
+  const text = articleText(article);
+  const namesMonth = monthVariants.some((variant) => variant.length > 0 && text.includes(variant));
+  return hasAnnouncementContext(text, namesMonth) && START_PHRASE.test(text);
+}
+
 /**
  * @param monthVariants Spellings of the month being watched. A match on any of
  *   them counts as context alongside the committee vocabulary, so headlines
  *   that name the month but never say "Ruet-e-Hilal" are still considered.
  */
-function articleText(article: Article): string {
-  return [article.title, article.summary].filter((part): part is string => typeof part === "string").join(". ");
-}
-
-/**
- * True when an article is *about* an announcement (committee or watched-month
- * context plus a start phrase) even if no candidate date could be extracted.
- * Used to report near misses so a silent run can be diagnosed.
- */
-export function isRelevantAnnouncement(article: Article, monthVariants: readonly string[] = []): boolean {
-  const text = articleText(article);
-  const namesMonth = monthVariants.some((variant) => variant.length > 0 && text.includes(variant));
-  return (COMMITTEE.test(text) || namesMonth) && START_PHRASE.test(text);
-}
-
 export function extractAnnouncedStart(
   article: Article,
   candidates: MonthCandidate[],
@@ -99,7 +114,7 @@ export function extractAnnouncedStart(
 ): Extraction | undefined {
   const text = articleText(article);
   const namesMonth = monthVariants.some((variant) => variant.length > 0 && text.includes(variant));
-  if (!COMMITTEE.test(text) && !namesMonth) return undefined;
+  if (!hasAnnouncementContext(text, namesMonth)) return undefined;
   if (!START_PHRASE.test(text)) return undefined;
 
   const explicit = candidates.find((candidate) => text.includes(candidate.date));
@@ -109,7 +124,7 @@ export function extractAnnouncedStart(
 
   return (
     matchByChrono(text, reference, candidates) ??
-    matchByWeekday(text, candidates) ??
+    matchByWeekday(text, candidates, monthVariants) ??
     matchBySighting(text, candidates, namesMonth)
   );
 }

@@ -6,14 +6,16 @@ import type { FetchLike, SourceConfig } from "./sources.js";
 const sources: SourceConfig[] = [{ name: "Test Feed", url: "https://feed.test/rss" }];
 const maghribFor = (): Date => new Date("2025-03-29T18:30:00+05:00");
 
-function rss(items: { title: string; link: string; publisher: string; pubDate?: string }[]): string {
+function rss(
+  items: { title: string; link: string; publisher: string; pubDate?: string; summary?: string }[],
+): string {
   const entries = items
     .map(
       (item) =>
         `<item><title>${item.title}</title><link>${item.link}</link>` +
         `<source url="${item.link}">${item.publisher}</source>` +
         `${item.pubDate === undefined ? "" : `<pubDate>${item.pubDate}</pubDate>`}` +
-        `<description>${item.title}</description></item>`,
+        `<description>${item.summary ?? item.title}</description></item>`,
     )
     .join("");
   return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Test</title>${entries}</channel></rss>`;
@@ -61,6 +63,27 @@ describe("runScanner", () => {
     if (outcome.status === "proposed") {
       expect(outcome.proposal.gregorian).toBe("2025-03-30");
       expect(outcome.proposal.hijriKey).toBe("1446-10-01");
+      expect(outcome.sourcesQueried.map((source) => source.name)).toEqual(["Test Feed"]);
+    }
+  });
+
+  it("ignores unrelated news from a general feed", async () => {
+    const noise = {
+      title: "Winding up PASSCO: Govt to dispose of 1m MT of wheat stock",
+      link: "https://www.brecorder.com/news/passco",
+      publisher: "Business Recorder",
+      summary: "The committee approved the plan and the sale starts now.",
+    };
+    const outcome = await runScanner(
+      options(
+        baseline,
+        fetchReturning(rss([...bothAnnounceMarch30, noise])),
+        new Date("2025-03-30T10:00:00+05:00"),
+      ),
+    );
+    expect(outcome.status).toBe("proposed");
+    if (outcome.status === "proposed") {
+      expect(outcome.proposal.sources).not.toContain("https://www.brecorder.com/news/passco");
     }
   });
 
